@@ -92,7 +92,6 @@ h1:after { content:""; position:absolute; bottom:0; left:2%; width:94%; height:5
 .n1-nav-dot.in-progress { background:#eeddb7 }
 .n1-nav-dot.done { background:var(--wash) }
 .n1-nav-dot.current { border-color:var(--ink); box-shadow:0 0 0 2px var(--sage) }
-.n1-nav-star { position:absolute; right:-4px; top:-10px; color:#996924; font-size:13px }
 .n1-current-row { margin-bottom:14px; align-items:baseline }
 .n1-section-title { font-size:19px }
 .n1-favorite-btn { white-space:nowrap; padding:4px }
@@ -146,3 +145,8 @@ h1,button:not(.option-btn),select,.quiz-source-selector label,
   #transcript-toggle,.quiz-source-selector label { font-size:17px }
   .quiz-source-selector { gap:8px }
 }
+.note-row { display:flex; align-items:center; gap:12px }
+.note-open { flex:1; min-width:0; text-align:left; overflow-wrap:anywhere; padding:15px 0 }
+.note-row .remove-note-btn { position:static; flex:none }
+#notebook-list summary { cursor:pointer; padding:16px 0 }
+#notebook-list details button { display:block; text-align:left }

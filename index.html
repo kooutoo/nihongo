@@ -99,6 +99,7 @@
           <option value="random">随机练习</option>
         </select>
         <button class="primary-btn" id="n1-start-btn">开始练习</button>
+        <button id="n1-reset" type="button">重置本卷进度</button>
       </div>
       <div class="n1-section-tabs" id="n1-section-tabs"></div>
       <div id="n1-quiz-box">
@@ -119,7 +120,7 @@
         </svg>
       </div>
       <div style="text-align: center; margin-bottom: 20px;">
-        <button class="primary-btn" id="start-notebook-quiz-btn" style="display:none;">开始错题练习</button>
+        <button class="primary-btn" id="start-notebook-quiz-btn" style="display:none;">语法错题练习</button>
       </div>
       <div class="grammar-list" id="notebook-list"></div>
     </div>
@@ -138,7 +139,40 @@
       let n1CurrentIndex = 0;
       let n1CurrentSection = 'all';
       let n1AnsweredQuestions = new Set();
-      let n1FavoriteSections = new Set();
+      let requestId = 0;
+      let review = null;
+      const notePrefix = 'n1_note_v2:';
+      const notes = new Map();
+
+      function readNotes() {
+        notes.clear();
+        try {
+          for (const key of Object.keys(localStorage)) {
+            if (!key.startsWith(notePrefix)) continue;
+            try {
+              const note = JSON.parse(localStorage.getItem(key));
+              if (note?.identity && key === noteKey(note.exam, note.identity)) notes.set(key, note);
+            } catch (error) { console.warn('无法读取记录', key, error); }
+          }
+        } catch (error) { console.warn('无法访问本地存储', error); }
+      }
+      readNotes();
+
+      function noteKey(exam, identity) {
+        return notePrefix + exam + ':' + identity;
+      }
+
+      function writeLocal(key, value) {
+        try {
+          if (value === null) localStorage.removeItem(key);
+          else localStorage.setItem(key, JSON.stringify(value));
+          return true;
+        } catch (error) {
+          console.warn(error);
+          alert('无法保存本次更改，请检查浏览器存储权限和剩余空间。');
+          return false;
+        }
+      }
 
       const dataMap = {
         tem4: () => tem4Data,
@@ -151,34 +185,31 @@
       let quizSource = 'tem4';
       // ===== 新增结束 =====
 
-      let grammarData = []; // 兼容旧逻辑：始终等于 dataMap[currentStudySource]()
 
       async function loadGrammarData() {
 
         try {
 
-          const [tem4Res, kimatuRes, n1ExamRes] = await Promise.all([
-            fetch('./data/tem4.json'),
-            fetch('./data/kimatu.json'),
-            fetch('./data/n1-exams.json')
-          ]);
+          async function loadList(path) {
+            try {
+              const response = await fetch('./data/' + path);
+              if (!response.ok) throw new Error(response.status);
+              const list = await response.json();
+              if (!Array.isArray(list)) throw new Error('题库格式异常');
+              return list;
+            } catch (error) {
+              console.error(path, error);
+              return [];
+            }
+          }
+          [tem4Data, kimatuData, n1ExamList] = await Promise.all(
+            ['tem4.json', 'kimatu.json', 'n1-exams.json'].map(loadList));
 
-          if (!tem4Res.ok) throw new Error(`HTTP ${tem4Res.status} (tem4.json)`);
-          if (!kimatuRes.ok) throw new Error(`HTTP ${kimatuRes.status} (kimatu.json)`);
-          if (!n1ExamRes.ok) throw new Error(`HTTP ${n1ExamRes.status} (n1-exams.json)`);
-
-          tem4Data = await tem4Res.json();
-          kimatuData = await kimatuRes.json();
-          n1ExamList = await n1ExamRes.json();
-
-          grammarData = dataMap[currentStudySource]();
-
-          console.log("专四语法加载成功：", tem4Data.length);
-          console.log("期末语法加载成功：", kimatuData.length);
 
           renderStudyList();
           renderNotebookList();
           renderN1ExamOptions();
+          if (n1Panel.classList.contains('active')) startN1Practice();
           updateNotebookCount();
 
         } catch (err) {
@@ -259,15 +290,17 @@
       // 工具函数
       // ==========================================
       function updateNotebookCount() {
-        const count = notebook.length;
+        const count = notebook.length + notes.size;
         notebookCountSpan.innerText = count;
         if (startNotebookQuizBtn) {
-          startNotebookQuizBtn.style.display = count > 0 ? 'inline-block' : 'none';
+          startNotebookQuizBtn.style.display = notebook.length > 0 ? 'inline-block' : 'none';
         }
       }
 
-      function saveNotebook() {
-        localStorage.setItem('nss4_notebook', JSON.stringify(notebook));
+      function saveNotebook(next) {
+        if (!writeLocal('nss4_notebook', next)) return;
+        notebook = next;
+        updateStarBtnState();
         updateNotebookCount();
       }
 
@@ -353,8 +386,7 @@
         if (removeBtn) {
           removeBtn.addEventListener('click', function (e) {
             e.stopPropagation();
-            notebook = notebook.filter(note => note.grammar !== item.grammar);
-            saveNotebook();
+            saveNotebook(notebook.filter(note => note.grammar !== item.grammar));
             renderNotebookList();
           });
         }
@@ -392,7 +424,7 @@
           renderNotebookList();
         } else if (tabName === 'n1') {
           n1Panel.classList.add('active');
-          if (!n1CurrentExam && n1ExamList.length > 0) {
+          if (!n1CurrentExam && !n1QuizBox.dataset.loading) {
             startN1Practice();
           }
         }
@@ -402,6 +434,10 @@
       // 浏览模式
       // ==========================================
       function renderStudyList() {
+        if (!dataMap[currentStudySource]().length) {
+          studyList.textContent = '当前语法题库未加载，请刷新重试。';
+          return;
+        }
         const keyword = searchInput.value.toLowerCase().trim();
         studyList.innerHTML = '';
 
@@ -427,7 +463,60 @@
       // ==========================================
       function renderNotebookList() {
         notebookList.innerHTML = '';
-        if (notebook.length === 0) {
+        function addRow(label, preview, target, remove) {
+          const row = document.createElement('div');
+          row.className = 'note-row grammar-card';
+          const open = document.createElement('button');
+          open.className = 'note-open';
+          open.textContent = label;
+          const summary = document.createElement('div');
+          summary.className = 'card-meaning jp';
+          summary.textContent = preview;
+          open.append(summary);
+          open.onclick = () => startN1Practice(target);
+          row.append(open);
+          if (remove) {
+            const button = document.createElement('button');
+            button.textContent = '移除';
+            button.className = 'remove-note-btn';
+            button.onclick = remove;
+            row.append(button);
+          }
+          notebookList.append(row);
+        }
+        const queue = [...notes.values()].sort((a,b) => b.updated - a.updated);
+        if (queue.length) {
+          const start = document.createElement('button');
+          start.className = 'primary-btn';
+          start.textContent = 'N1 错题练习（' + queue.length + '）';
+          start.onclick = () => startN1Practice({ ...queue[0], review: { queue, index: 0 } });
+          notebookList.append(start);
+        }
+        for (const note of queue) {
+          const key = noteKey(note.exam, note.identity);
+          addRow(`N1 · ${note.title} · ${note.sectionLabel} · 卷内第 ${note.number} 题 · ${note.wrong ? '答错' : '收藏'} ›`,
+            note.preview, note, () => removeNote(key));
+        }
+        // 旧版仅保存大题名，无法还原小题，单独列出。
+        const legacy = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = '旧版大题收藏（未记录小题，点击回原卷确认）';
+        legacy.append(summary);
+        for (const exam of n1ExamList) {
+          try {
+            const sections = JSON.parse(localStorage.getItem('n1_favorites_' + exam.id) || '[]');
+            if (!Array.isArray(sections)) continue;
+            for (const section of sections) {
+              if (typeof section !== 'string') continue;
+              const link = document.createElement('button');
+              link.textContent = exam.title + ' · ' + section;
+              link.onclick = () => startN1Practice({ exam: exam.id, section });
+              legacy.append(link);
+            }
+          } catch (error) { console.warn(error); }
+        }
+        if (legacy.childElementCount > 1) notebookList.append(legacy);
+        if (!notebook.length && !notebookList.childElementCount) {
           notebookList.innerHTML = '<div class="empty-tips">错题本空空如也，真棒！</div>';
           return;
         }
@@ -493,7 +582,8 @@
         const quizPoolData = dataMap[quizSource](); // 新增：按选中的题库取数据
         const pool = currentQuizMode === 'all' ? quizPoolData : notebook;
         if (pool.length === 0) {
-          alert('错题本中没有语法！请先在测试中答错题目以添加。');
+          currentQuizItem = null;
+          alert(currentQuizMode === 'all' ? '题库未加载，请刷新后重试。' : '语法错题已清空。');
           switchTab('study');
           return;
         }
@@ -509,7 +599,11 @@
         quizTypeBadge.innerText = isG2M ? '【请选择对应的中文释义】' : '【请选择对应的日文语法】';
         quizQuestionText.innerText = isG2M ? currentQuizItem.grammar : currentQuizItem.meaning;
 
-        const options = generateOptions(currentQuizItem, quizPoolData);
+        const source = currentQuizMode === 'notebook'
+          ? [tem4Data, kimatuData].find(bank => bank.some(item =>
+              item.grammar === currentQuizItem.grammar && item.meaning === currentQuizItem.meaning))
+          : quizPoolData;
+        const options = generateOptions(currentQuizItem, source || quizPoolData);
         quizOptionsBox.innerHTML = '';
         options.forEach(opt => {
           const btn = document.createElement('button');
@@ -542,12 +636,11 @@
             if (currentQuestionType === 'm2g' && btnText === correctItem.grammar) btn.classList.add('correct');
           });
           if (!notebook.some(item => item.grammar === correctItem.grammar)) {
-            notebook.push(correctItem);
-            saveNotebook();
+            saveNotebook([...notebook, correctItem]);
           }
         }
 
-        localStorage.setItem('nss4_stats', JSON.stringify(stats));
+        writeLocal('nss4_stats', stats);
 
         updateQuizScoreDisplay();
         fbConn.innerText = correctItem.connection;
@@ -561,14 +654,7 @@
       function toggleNotebookCurrent() {
         if (!currentQuizItem) return;
         const index = notebook.findIndex(item => item.grammar === currentQuizItem.grammar);
-        if (index > -1) {
-          notebook.splice(index, 1);
-        } else {
-          notebook.push(currentQuizItem);
-        }
-        saveNotebook();
-        updateStarBtnState();
-        renderNotebookList();
+        saveNotebook(index < 0 ? [...notebook, currentQuizItem] : notebook.filter((_, i) => i !== index));
       }
 
       function startNotebookQuiz() {
@@ -577,10 +663,9 @@
           return;
         }
         currentQuizMode = 'notebook';
-        currentQuizMode = 'notebook';
         updateQuizScoreDisplay();
-        switchTab('quiz');
         nextQuestion();
+        switchTab('quiz');
       }
 
 
@@ -624,6 +709,8 @@
         if (Array.isArray(node.options) && node.options.length > 0 && node.answer !== undefined) {
           list.push({
             ...node,
+            // 部分历年重复题带多个编号，统一为可跨 JSON 读写比较的字符串。
+            identity: String(node.identity),
             sectionTitle: context.sectionTitle || '',
             parentTitle: context.parentTitle || '',
             subtitle: node.subtitle || context.subtitle || '',
@@ -636,7 +723,15 @@
         return list;
       }
 
-      async function startN1Practice() {
+      async function startN1Practice(target = {}) {
+        const ticket = ++requestId;
+        review = target.review || null;
+        if (target.exam) {
+          if (!n1ExamList.some(e => e.id === target.exam)) return alert('试卷目录中找不到此卷，请刷新重试。');
+          n1ExamSelect.value = target.exam;
+          n1QuizBox.dataset.loading = 'true';
+          switchTab('n1');
+        }
         if (!n1ExamSelect || n1ExamList.length === 0) {
           n1QuizBox.innerHTML = '<div class="empty-tips">N1真题目录加载失败，请检查 data/n1-exams.json</div>';
           return;
@@ -644,6 +739,9 @@
 
         const examMeta = n1ExamList.find(exam => exam.id === n1ExamSelect.value) || n1ExamList[0];
         n1ExamSelect.value = examMeta.id;
+        n1QuizBox.dataset.loading = 'true';
+        n1CurrentExam = null;
+        n1SectionTabs.replaceChildren();
         n1QuizBox.innerHTML = '<div class="empty-tips">N1真题加载中，请稍候...</div>';
 
         try {
@@ -651,6 +749,7 @@
           if (!res.ok) throw new Error(`HTTP ${res.status} (${examMeta.path})`);
 
           const data = await res.json();
+          if (ticket !== requestId) return;
           n1CurrentExam = { ...examMeta, data };
           n1CurrentQuestions = [];
           (data.sections || []).forEach(section => {
@@ -659,22 +758,33 @@
 
           n1CurrentSection = 'all';
           n1AnsweredQuestions = new Set();
-          loadN1Favorites();
+          try {
+            const saved = JSON.parse(localStorage.getItem('n1_progress:' + examMeta.id) || '[]');
+            if (Array.isArray(saved)) n1AnsweredQuestions = new Set(saved);
+          } catch (error) { console.warn('进度读取失败', error); }
+          n1CurrentQuestions.forEach((q, i) => { q.number = i + 1; });
+          if (target.section) n1CurrentSection = target.section;
           resetN1QuestionPool();
+          if (target.identity) {
+            n1CurrentIndex = n1FilteredQuestions.findIndex(q => q.identity === target.identity);
+            if (n1CurrentIndex < 0) {
+              n1QuizBox.textContent = '试卷中未找到这道小题，已保留原记录。';
+              return;
+            }
+          }
           renderN1Question();
         } catch (err) {
+          if (ticket !== requestId) return;
+          n1CurrentExam = null;
           console.error(err);
           n1QuizBox.innerHTML = '<div class="empty-tips">N1真题加载失败，请检查文件路径或刷新页面重试</div>';
+        } finally {
+          if (ticket === requestId) delete n1QuizBox.dataset.loading;
         }
       }
 
       function getN1SectionNames() {
         return [...new Set(n1CurrentQuestions.map(q => q.sectionTitle || 'N1真题').filter(Boolean))];
-      }
-
-      function getN1QuestionKey(question) {
-        const index = n1CurrentQuestions.indexOf(question);
-        return index > -1 ? String(index) : `${question.sectionTitle || ''}-${question.title || ''}`;
       }
 
       function getCurrentN1SectionTitle() {
@@ -683,6 +793,8 @@
       }
 
       function getN1SectionLabel(sectionTitle) {
+        const label = sectionTitle.match(/^問題\s*([0-9０-９]+)/);
+        if (label) return '問題' + label[1];
         const index = getN1SectionNames().indexOf(sectionTitle);
         return index > -1 ? `問題${index + 1}` : '問題';
       }
@@ -692,7 +804,7 @@
       }
 
       function getN1AnsweredCount(questions) {
-        return questions.filter(q => n1AnsweredQuestions.has(getN1QuestionKey(q))).length;
+        return questions.filter(q => n1AnsweredQuestions.has(q.identity)).length;
       }
 
       function getN1CurrentSectionIndex() {
@@ -722,7 +834,6 @@
                 const isCurrent = sectionTitle === currentSectionTitle;
                 const isDone = answered > 0 && answered === questions.length;
                 const isInProgress = answered > 0 && answered < questions.length;
-                const isStarred = n1FavoriteSections.has(sectionTitle);
                 const classes = [
                   'n1-nav-dot',
                   isCurrent ? 'current' : '',
@@ -733,7 +844,6 @@
                 return `
                   <button class="${classes}" type="button" data-section-index="${index}" title="${escapeHtml(sectionTitle)}">
                     ${index + 1}
-                    ${isStarred ? '<span class="n1-nav-star">★</span>' : ''}
                   </button>
                 `;
               }).join('')}
@@ -744,6 +854,7 @@
         $$('#n1-section-tabs .n1-nav-dot').forEach(btn => {
           btn.addEventListener('click', function () {
             const sectionIndex = Number(this.getAttribute('data-section-index'));
+            review = null;
             n1CurrentSection = sectionNames[sectionIndex] || 'all';
             resetN1QuestionPool();
             renderN1Question();
@@ -768,7 +879,7 @@
       }
 
       function renderN1Question() {
-        if (!n1CurrentExam || n1FilteredQuestions.length === 0) {
+        if (!n1CurrentExam || !n1FilteredQuestions[n1CurrentIndex]) {
           n1QuizBox.innerHTML = '<div class="empty-tips">当前范围没有可练习的题目</div>';
           return;
         }
@@ -783,8 +894,8 @@
         const currentSectionTitle = getCurrentN1SectionTitle();
         const currentSectionQuestions = getN1SectionQuestions(currentSectionTitle);
         const currentSectionDone = getN1AnsweredCount(currentSectionQuestions);
-        const currentSectionLabel = getN1SectionLabel(currentSectionTitle);
-        const isCurrentSectionStarred = n1FavoriteSections.has(currentSectionTitle);
+        const currentSectionLabel = (audioUrl ? '听力 · ' : '') + getN1SectionLabel(currentSectionTitle);
+        const isStarred = notes.has(noteKey(n1CurrentExam.id, question.identity));
 
         const numeric = question.options.every((value, i) => String(value).trim() === String(i + 1));
         const optionText = i => numeric ? String(i + 1) : `${i + 1}. ${renderQuestionHtml(question.options[i])}`;
@@ -794,12 +905,12 @@
         n1QuizBox.innerHTML = `
           <div class="n1-question-card">
             <div class="n1-meta">
-              <span>${escapeHtml(n1CurrentExam.data.base?.title || n1CurrentExam.title)} · 第 ${n1CurrentIndex + 1} / ${n1FilteredQuestions.length} 题</span>
-              <span id="n1-section-progress">本题完成 ${currentSectionDone} / ${currentSectionQuestions.length}</span>
+              <span>${escapeHtml(n1CurrentExam.data.base?.title || n1CurrentExam.title)} · 卷内第 ${question.number} 题（${review ? `错题 ${review.index + 1} / ${review.queue.length}` : `${n1CurrentIndex + 1} / ${n1FilteredQuestions.length}`}）</span>
+              <span id="n1-section-progress">本大题完成 ${currentSectionDone} / ${currentSectionQuestions.length}</span>
             </div>
             <div class="n1-current-row">
               <div class="n1-section-title">${escapeHtml(currentSectionLabel)} · ${escapeHtml(currentSectionTitle.replace(/^問題\s*[0-9０-９]+\s*/, "") || 'N1真题')}</div>
-              <button class="n1-favorite-btn ${isCurrentSectionStarred ? 'starred' : ''}" id="n1-favorite-btn" type="button">${isCurrentSectionStarred ? '★ 已收藏' : '☆ 收藏'}</button>
+              <button class="n1-favorite-btn ${isStarred ? 'starred' : ''}" id="n1-favorite-btn" type="button">${isStarred ? '★ 已收藏' : '☆ 收藏'}</button>
             </div>
             ${parentTitle && parentTitle !== currentSectionTitle && parentTitle !== questionTitle ? `<div class="n1-passage n1-rich-text jp">${renderQuestionHtml(parentTitle)}</div>` : ''}
             <div class="n1-media">
@@ -839,64 +950,77 @@
         });
 
         $('#n1-favorite-btn').addEventListener('click', function () {
-          toggleN1FavoriteSection(currentSectionTitle);
+          setNote(question, !notes.has(noteKey(n1CurrentExam.id, question.identity)));
         });
 
-        $('#n1-prev-btn').addEventListener('click', function () {
-          n1CurrentIndex = (n1CurrentIndex - 1 + n1FilteredQuestions.length) % n1FilteredQuestions.length;
-          renderN1Question();
-        });
-
-        $('#n1-next-btn').addEventListener('click', function () {
-          n1CurrentIndex = (n1CurrentIndex + 1) % n1FilteredQuestions.length;
-          renderN1Question();
-        });
+        const prev = $('#n1-prev-btn');
+        const next = $('#n1-next-btn');
+        if (review) {
+          prev.disabled = review.index === 0;
+          if (review.index === review.queue.length - 1) next.textContent = '返回错题本';
+        }
+        prev.onclick = () => moveQuestion(-1);
+        next.onclick = () => moveQuestion(1);
       }
 
-      function loadN1Favorites() {
-        n1FavoriteSections = new Set();
-        try {
-          const saved = JSON.parse(localStorage.getItem(`n1_favorites_${n1CurrentExam.id}`) || '[]');
-          if (Array.isArray(saved)) {
-            n1FavoriteSections = new Set(saved.filter(title => typeof title === 'string'));
-          }
-        } catch (err) {
-          console.warn('N1收藏读取失败', err);
+      function moveQuestion(step) {
+        if (review) {
+          const { queue, index } = review;
+          const position = index + step;
+          if (!queue[position]) return switchTab('notebook');
+          return startN1Practice({ ...queue[position], review: { queue, index: position } });
         }
-      }
-
-      function saveN1Favorites() {
-        try {
-          localStorage.setItem(`n1_favorites_${n1CurrentExam.id}`, JSON.stringify([...n1FavoriteSections]));
-        } catch (err) {
-          console.warn('N1收藏保存失败', err);
-        }
-      }
-
-      function toggleN1FavoriteSection(sectionTitle) {
-        if (n1FavoriteSections.has(sectionTitle)) {
-          n1FavoriteSections.delete(sectionTitle);
-        } else {
-          n1FavoriteSections.add(sectionTitle);
-        }
-        saveN1Favorites();
+        const size = n1FilteredQuestions.length;
+        n1CurrentIndex = (n1CurrentIndex + step + size) % size;
         renderN1Question();
       }
 
+      function syncNotes() {
+        updateNotebookCount();
+        if (notebookPanel.classList.contains('active')) renderNotebookList();
+        const button = $('#n1-favorite-btn');
+        const q = n1FilteredQuestions[n1CurrentIndex];
+        if (!button || !q || !n1CurrentExam) return;
+        const active = notes.has(noteKey(n1CurrentExam.id, q.identity));
+        button.classList.toggle('starred', active);
+        button.textContent = active ? '★ 已收藏' : '☆ 收藏';
+      }
+
+      function removeNote(key) {
+        if (!writeLocal(key, null)) return;
+        notes.delete(key);
+        syncNotes();
+      }
+
+      function setNote(q, active, wrong = false) {
+        const exam = n1CurrentExam.id;
+        const key = noteKey(exam, q.identity);
+        if (!active) return removeNote(key);
+        const note = {
+          exam, identity: q.identity, number: q.number, title: n1CurrentExam.title,
+          sectionLabel: getN1SectionLabel(q.sectionTitle), updated: Date.now(),
+          wrong: wrong || Boolean(notes.get(key)?.wrong),
+          preview: q.audio ? '听力' : normalizeText(q.title).replace(/<[^>]*>/g, '').slice(0, 80)
+        };
+        if (!writeLocal(key, note)) return;
+        notes.set(key, note);
+        syncNotes();
+      }
+
+      window.addEventListener('storage', event => {
+        if (!event.key || event.key.startsWith(notePrefix)) {
+          readNotes();
+          syncNotes();
+        }
+      });
+
       function handleN1Answer(selectedIndex, correctIndex) {
         const question = n1FilteredQuestions[n1CurrentIndex];
-        if (question) {
-          n1AnsweredQuestions.add(getN1QuestionKey(question));
-          if (selectedIndex !== correctIndex && correctIndex >= 0) {
-            n1FavoriteSections.add(getCurrentN1SectionTitle());
-            saveN1Favorites();
-            const favoriteBtn = $('#n1-favorite-btn');
-            if (favoriteBtn) {
-              favoriteBtn.classList.add('starred');
-              favoriteBtn.innerText = '★ 已收藏';
-            }
-          }
+        if (!n1AnsweredQuestions.has(question.identity)) {
+          n1AnsweredQuestions.add(question.identity);
+          writeLocal('n1_progress:' + n1CurrentExam.id, [...n1AnsweredQuestions]);
         }
+        if (selectedIndex !== correctIndex && correctIndex >= 0) setNote(question, true, true);
 
         $$('#n1-options-box .option-btn').forEach(btn => {
           const btnIndex = Number(btn.getAttribute('data-index'));
@@ -911,7 +1035,7 @@
         const progressText = $('#n1-section-progress');
         if (progressText) {
           const sectionQuestions = getN1SectionQuestions(getCurrentN1SectionTitle());
-          progressText.innerText = `本题完成 ${getN1AnsweredCount(sectionQuestions)} / ${sectionQuestions.length}`;
+          progressText.innerText = `本大题完成 ${getN1AnsweredCount(sectionQuestions)} / ${sectionQuestions.length}`;
         }
       }
 
@@ -931,7 +1055,6 @@
           $$('#study-sub-tabs .sub-tab-btn').forEach(b => b.classList.remove('active'));
           this.classList.add('active');
           currentStudySource = this.getAttribute('data-source');
-          grammarData = dataMap[currentStudySource](); // 兼容旧变量
           renderStudyList();
         });
       });
@@ -941,6 +1064,8 @@
         radio.addEventListener('change', function () {
           if (this.checked) {
             quizSource = this.value;
+            currentQuizMode = 'all';
+            updateQuizScoreDisplay();
             if (quizPanel.classList.contains('active')) {
               nextQuestion(); // 立刻按新题库刷新当前题目
             }
@@ -953,10 +1078,17 @@
       nextBtn.addEventListener('click', nextQuestion);
       quizStarBtn.addEventListener('click', toggleNotebookCurrent);
       startNotebookQuizBtn.addEventListener('click', startNotebookQuiz);
+      $('#n1-reset').addEventListener('click', () => {
+        if (!n1CurrentExam || !confirm('清空本卷已答进度？错题和收藏将保留。')) return;
+        if (!writeLocal('n1_progress:' + n1CurrentExam.id, null)) return;
+        n1AnsweredQuestions.clear();
+        renderN1Question();
+      });
       n1StartBtn.addEventListener('click', startN1Practice);
       n1ExamSelect.addEventListener('change', startN1Practice);
       n1ModeSelect.addEventListener('change', function () {
         if (!n1CurrentExam) return;
+        review = null;
         resetN1QuestionPool();
         renderN1Question();
       });
