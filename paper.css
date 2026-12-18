@@ -85,7 +85,7 @@ h1:after { content:""; position:absolute; bottom:0; left:2%; width:94%; height:5
 #n1-prev-btn { background:none; padding-left:0 }
 #n1-prev-btn:before { content:"← " }
 #next-btn:after,#n1-next-btn:after { content:" →" }
-.n1-toolbar { display:grid; grid-template-columns:1fr 1fr auto; gap:14px }
+.n1-toolbar { display:grid; grid-template-columns:1fr 1fr auto auto; gap:14px }
 .n1-question-nav { margin:20px 0; padding-bottom:18px; border-bottom:1px dashed var(--line) }
 .n1-nav-dots { justify-content:flex-start; flex-wrap:wrap; gap:8px }
 .n1-nav-dot { position:relative; padding:0; width:36px; height:36px; border:1px solid var(--line); border-radius:48% 52% 46% 54% }
@@ -118,7 +118,7 @@ audio::-webkit-media-controls-panel { background:var(--wash) }
   .quiz-options { gap:12px }
   .n1-toolbar { grid-template-columns:1fr 1fr; gap:8px }
   .n1-select { padding:8px; font-size:16px }
-  #n1-start-btn { grid-column:1/-1 }
+  #n1-start-btn,#n1-reset { padding:8px 4px }
   .quiz-stats,.n1-meta { flex-direction:column; align-items:flex-start }
   .action-btns button { padding:9px 12px }
 }
