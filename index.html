@@ -5,610 +5,53 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>日语学习智能复习系统</title>
-  <style>
-    :root {
-      --primary-color: #4a6741;
-      --primary-light: #f2f6f1;
-      --accent-color: #d96a6a;
-      --success-color: #52a675;
-      --text-color: #333333;
-      --bg-color: #faf9f6;
-      --card-bg: #ffffff;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
-      background-color: var(--bg-color);
-      color: var(--text-color);
-      line-height: 1.6;
-      padding: 20px;
-    }
-
-    .container {
-      max-width: 800px;
-      margin: 0 auto;
-    }
-
-    header {
-      text-align: center;
-      margin-bottom: 30px;
-      padding-bottom: 15px;
-      border-bottom: 2px dashed #cbd5e1;
-    }
-
-    header h1 {
-      color: var(--primary-color);
-      font-size: 24px;
-      margin-bottom: 10px;
-    }
-
-    .nav-tabs {
-      display: flex;
-      justify-content: center;
-      gap: 10px;
-      margin-bottom: 25px;
-    }
-
-    .tab-btn {
-      padding: 10px 24px;
-      background-color: #e2e8f0;
-      border: none;
-      border-radius: 6px;
-      cursor: pointer;
-      font-weight: bold;
-      font-size: 15px;
-      transition: all 0.3s ease;
-    }
-
-    .tab-btn.active {
-      background-color: var(--primary-color);
-      color: white;
-    }
-
-    .sub-tabs {
-      display: flex;
-      justify-content: center;
-      gap: 8px;
-      margin-bottom: 15px;
-    }
-
-    .sub-tab-btn {
-      padding: 6px 18px;
-      background-color: #f1f5f9;
-      border: 1px solid #cbd5e1;
-      border-radius: 20px;
-      cursor: pointer;
-      font-size: 14px;
-      color: var(--text-color);
-      transition: all 0.2s;
-    }
-
-    .sub-tab-btn.active {
-      background-color: var(--primary-color);
-      border-color: var(--primary-color);
-      color: white;
-      font-weight: bold;
-    }
-
-    .quiz-source-selector {
-      display: flex;
-      justify-content: center;
-      gap: 20px;
-      margin-bottom: 15px;
-      font-size: 14px;
-    }
-
-    .quiz-source-selector label {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      cursor: pointer;
-    }
-
-    .panel {
-      display: none;
-    }
-
-    .panel.active {
-      display: block;
-      animation: fadeIn 0.3s ease;
-    }
-
-    .search-bar {
-      width: 100%;
-      padding: 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      margin-bottom: 20px;
-      font-size: 15px;
-    }
-
-    .grammar-list {
-      display: flex;
-      flex-direction: column;
-      gap: 15px;
-    }
-
-    .grammar-card {
-      background: var(--card-bg);
-      border-radius: 8px;
-      padding: 20px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-      border-left: 5px solid var(--primary-color);
-      transition: transform 0.2s;
-    }
-
-    .grammar-card:hover {
-      transform: translateY(-2px);
-    }
-
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .card-title {
-      font-size: 18px;
-      font-weight: bold;
-      color: var(--primary-color);
-    }
-
-    .card-meaning {
-      font-size: 15px;
-      color: #666;
-    }
-
-    .card-details {
-      margin-top: 15px;
-      padding-top: 15px;
-      border-top: 1px dashed #e2e8f0;
-      display: none;
-    }
-
-    .card-details.show {
-      display: block;
-      animation: fadeIn 0.3s ease;
-    }
-
-    .detail-item {
-      margin-bottom: 10px;
-    }
-
-    .detail-label {
-      font-size: 12px;
-      background: var(--primary-light);
-      color: var(--primary-color);
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-weight: bold;
-      display: inline-block;
-      margin-bottom: 4px;
-    }
-
-    .example-jp {
-      font-size: 16px;
-      color: #111;
-      font-weight: 500;
-    }
-
-    .example-zh {
-      font-size: 14px;
-      color: #666;
-    }
-
-    .quiz-container {
-      background: var(--card-bg);
-      padding: 30px;
-      border-radius: 12px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-      text-align: center;
-    }
-
-    .quiz-stats {
-      display: flex;
-      justify-content: space-between;
-      font-size: 14px;
-      color: #666;
-      margin-bottom: 20px;
-    }
-
-    .quiz-question {
-      font-size: 22px;
-      font-weight: bold;
-      margin-bottom: 30px;
-      color: #1a1a1a;
-      min-height: 40px;
-    }
-
-    .quiz-options {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 25px;
-    }
-
-    @media (max-width: 500px) {
-      .quiz-options {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .option-btn {
-      padding: 15px;
-      text-align: left;
-      background: #f8fafc;
-      border: 2px solid #e2e8f0;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 16px;
-      transition: all 0.2s;
-      word-break: break-word;
-    }
-
-    .option-btn:hover:not(:disabled) {
-      background: var(--primary-light);
-      border-color: var(--primary-color);
-    }
-
-    .option-btn.correct {
-      background-color: #ecfdf5;
-      border-color: var(--success-color);
-      color: var(--success-color);
-      font-weight: bold;
-    }
-
-    .option-btn.wrong {
-      background-color: #fef2f2;
-      border-color: var(--accent-color);
-      color: var(--accent-color);
-    }
-
-    .quiz-feedback {
-      margin-top: 20px;
-      padding: 20px;
-      background: #f8fafc;
-      border-radius: 8px;
-      text-align: left;
-      display: none;
-      border-top: 4px solid var(--primary-color);
-    }
-
-    .action-btns {
-      display: flex;
-      gap: 10px;
-      margin-top: 25px;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
-
-    .primary-btn {
-      padding: 12px 30px;
-      background: var(--primary-color);
-      color: white;
-      border: none;
-      border-radius: 6px;
-      font-weight: bold;
-      cursor: pointer;
-      font-size: 16px;
-    }
-
-    .primary-btn:hover {
-      opacity: 0.9;
-    }
-
-    .star-btn {
-      padding: 12px 20px;
-      background: #fff;
-      border: 2px solid #cbd5e1;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 16px;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .star-btn.starred {
-      background: #fffbeb;
-      border-color: #f59e0b;
-      color: #b45309;
-    }
-
-    .n1-toolbar {
-      display: grid;
-      grid-template-columns: 1fr 1fr auto;
-      gap: 10px;
-      margin-bottom: 18px;
-      align-items: center;
-    }
-
-    .n1-select {
-      width: 100%;
-      padding: 11px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      background: #fff;
-      color: var(--text-color);
-      font-size: 15px;
-    }
-
-    .n1-section-tabs {
-      margin-bottom: 18px;
-    }
-
-    .n1-question-nav {
-      background: rgba(255, 255, 255, 0.72);
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 14px 16px;
-    }
-
-    .n1-nav-summary {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      color: #64748b;
-      font-size: 14px;
-      margin-bottom: 10px;
-      flex-wrap: wrap;
-    }
-
-    .n1-nav-dots {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-    }
-
-    .n1-nav-dot {
-      position: relative;
-      width: 30px;
-      height: 30px;
-      border: 1px solid #cbd5e1;
-      border-radius: 50%;
-      background: #fff;
-      color: #475569;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: bold;
-      line-height: 1;
-      transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
-    }
-
-    .n1-nav-dot:hover {
-      border-color: var(--primary-color);
-      color: var(--primary-color);
-    }
-
-    .n1-nav-dot.in-progress {
-      background: #fff7ed;
-      border-color: #d9a441;
-      color: #8a5a12;
-    }
-
-    .n1-nav-dot.done {
-      background: var(--primary-light);
-      border-color: #b8d3b2;
-      color: var(--primary-color);
-    }
-
-    .n1-nav-dot.current {
-      background: var(--primary-color);
-      border-color: var(--primary-color);
-      color: #fff;
-      transform: scale(1.08);
-      box-shadow: 0 4px 10px rgba(74, 103, 65, 0.2);
-    }
-
-    .n1-nav-star {
-      position: absolute;
-      top: -7px;
-      right: -5px;
-      color: #d9a441;
-      font-size: 12px;
-      line-height: 1;
-    }
-
-    .n1-current-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 18px;
-      flex-wrap: wrap;
-    }
-
-    .n1-current-row .n1-section-title {
-      margin-bottom: 0;
-    }
-
-    .n1-favorite-btn {
-      padding: 6px 12px;
-      border: 1px solid #d9a441;
-      border-radius: 999px;
-      background: #fff;
-      color: #8a5a12;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: bold;
-    }
-
-    .n1-favorite-btn.starred {
-      background: #fffbeb;
-    }
-
-    .n1-question-card {
-      background: var(--card-bg);
-      border-radius: 12px;
-      padding: 24px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-      border-left: 5px solid var(--primary-color);
-    }
-
-    .n1-meta {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
-      color: #666;
-      font-size: 14px;
-      flex-wrap: wrap;
-    }
-
-    .n1-section-title {
-      color: var(--primary-color);
-      font-weight: bold;
-      margin-bottom: 14px;
-    }
-
-    .n1-passage {
-      background: #f8fafc;
-      border-radius: 8px;
-      padding: 14px;
-      margin-bottom: 14px;
-      text-align: left;
-    }
-
-    .n1-question-title {
-      font-size: 19px;
-      font-weight: bold;
-      color: #1a1a1a;
-      margin-bottom: 16px;
-    }
-
-    .n1-rich-text {
-      white-space: normal;
-      line-height: 1.8;
-      text-align: left;
-    }
-
-    .n1-rich-text p {
-      margin: 0 0 0.8em;
-    }
-
-    .n1-rich-text p:last-child {
-      margin-bottom: 0;
-    }
-
-    .n1-rich-text.jp p {
-      text-indent: 1em;
-    }
-
-    #n1-options-box u,
-    #n1-answer-box u {
-      font-weight: bold;
-    }
-
-    .n1-media {
-      display: grid;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    .n1-media img {
-      max-width: 100%;
-      border-radius: 8px;
-      border: 1px solid #e2e8f0;
-      background: #fff;
-    }
-
-    .n1-media audio {
-      width: 100%;
-    }
-
-    .is-hidden {
-      display: none;
-    }
-
-    .n1-answer {
-      display: none;
-      margin-top: 18px;
-      padding: 18px;
-      background: #f8fafc;
-      border-radius: 8px;
-      border-top: 4px solid var(--primary-color);
-      white-space: pre-wrap;
-      text-align: left;
-    }
-
-    .n1-answer.show {
-      display: block;
-      animation: fadeIn 0.3s ease;
-    }
-
-    @media (max-width: 620px) {
-      .nav-tabs {
-        flex-wrap: wrap;
-      }
-
-      .n1-toolbar {
-        grid-template-columns: 1fr;
-      }
-
-      .quiz-stats,
-      .n1-meta {
-        flex-direction: column;
-      }
-    }
-
-    .empty-tips {
-      text-align: center;
-      padding: 40px;
-      color: #94a3b8;
-      font-size: 16px;
-    }
-
-    @keyframes fadeIn {
-      from {
-        opacity: 0;
-        transform: translateY(-5px);
-      }
-
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="./paper.css">
 </head>
 
 <body>
 
   <div class="container">
-    <header>
-      <h1>日语学习智能复习系统</h1>
-      <p>包含语法复习、智能测试、错题隔离与N1真题练习</p>
-    </header>
-
     <div class="nav-tabs">
-      <button class="tab-btn active" data-tab="study">📖 语法浏览</button>
-      <button class="tab-btn" data-tab="quiz">✍️ 智能测试</button>
-      <button class="tab-btn" data-tab="n1">📝 N1真题</button>
-      <button class="tab-btn" data-tab="notebook">❌ 我的错题本 (<span id="notebook-count">0</span>)</button>
+      <button class="tab-btn active" data-tab="study">语法浏览</button>
+      <button class="tab-btn" data-tab="quiz">智能测试</button>
+      <button class="tab-btn" data-tab="n1">N1真题</button>
+      <button class="tab-btn" data-tab="notebook">错题本(<span id="notebook-count">0</span>)</button>
     </div>
 
     <div id="study-panel" class="panel active">
+      <div class="folio">
+        <h1>语法浏览</h1>
+        <svg viewBox="0 0 144 80" aria-hidden="true">
+          <path d="M10 58Q38 47 70 63Q92 48 131 55L125 23Q95 16 69 34Q41 17 17 26Z M69 34L70 63 M25 34Q46 31 59 41M23 42Q44 39 58 48M82 39Q98 29 116 31M82 46Q97 37 110 39 M8 62Q42 53 70 67Q96 54 135 59" fill="var(--paper)"/>
+          <g transform="translate(70 23) rotate(-9)">
+            <path fill="var(--sage)" d="M-13 18Q-11 -2 0 0Q12 0 13 18Z"/>
+            <path fill="var(--paper)" d="M-12 -8C-12 -23 12 -23 12 -8S-12 6 -12 -8Z"/>
+            <path d="M-11 -12Q-6 -11 -3 -17Q-1 -12 10 -13M0 -19Q4 -26 7 -23M-5 -8v1M4 -8v1M-3 -4q2 2 4 0M-12 12l8 -3M12 12L5 9"/>
+          </g>
+        </svg>
+      </div>
       <div class="sub-tabs" id="study-sub-tabs">
         <button class="sub-tab-btn active" data-source="tem4">专四语法</button>
         <button class="sub-tab-btn" data-source="kimatu">期末语法</button>
       </div>
       <input type="text" class="search-bar" id="search-input" placeholder="输入关键字搜索语法或释义...">
       <div class="grammar-list" id="study-list">
-        <div class="empty-tips">📖 数据加载中，请稍候...</div>
+        <div class="empty-tips">数据加载中，请稍候...</div>
       </div>
     </div>
 
     <div id="quiz-panel" class="panel">
+      <div class="folio">
+        <h1>智能测试</h1>
+        <svg viewBox="0 0 144 80" aria-hidden="true">
+          <path d="M19 59L14 70L29 66L116 22L108 8Z M19 59L29 66M98 14L106 27M24 62L102 20M30 72Q60 66 77 69T133 62M82 48L90 52L102 40" fill="var(--paper)"/>
+          <g transform="translate(121 48) rotate(-9)">
+            <path fill="var(--sage)" d="M-13 18Q-11 -2 0 0Q12 0 13 18Z"/>
+            <path fill="var(--paper)" d="M-12 -8C-12 -23 12 -23 12 -8S-12 6 -12 -8Z"/>
+            <path d="M-11 -12Q-6 -11 -3 -17Q-1 -12 10 -13M0 -19Q4 -26 7 -23M-5 -8v1M4 -8v1M-3 -4q2 2 4 0M-12 12l8 -3M12 12L5 9"/>
+          </g>
+        </svg>
+      </div>
       <div class="quiz-source-selector" id="quiz-source-selector">
         <label><input type="radio" name="quiz-source" value="tem4" checked> 专四题库</label>
         <label><input type="radio" name="quiz-source" value="kimatu"> 期末题库</label>
@@ -618,8 +61,7 @@
           <span id="quiz-source-text">全库测试</span>
           <span id="quiz-score">正确率: 0 / 0</span>
         </div>
-        <div id="quiz-type-badge"
-          style="font-size:12px; color:var(--primary-color); margin-bottom:10px; font-weight:bold;"></div>
+        <div id="quiz-type-badge"></div>
         <div class="quiz-question" id="quiz-question-text">加载中...</div>
         <div class="quiz-options" id="quiz-options-box"></div>
 
@@ -632,13 +74,24 @@
         </div>
 
         <div class="action-btns">
-          <button class="star-btn" id="quiz-star-btn">⭐ 收藏/错题</button>
+          <button class="star-btn" id="quiz-star-btn">★ 收藏/错题</button>
           <button class="primary-btn" id="next-btn" style="display:none;">下一题</button>
         </div>
       </div>
     </div>
 
     <div id="n1-panel" class="panel">
+      <div class="folio">
+        <h1>N1 真题</h1>
+        <svg viewBox="0 0 144 80" aria-hidden="true">
+          <path d="M24 57C2 2 128 -15 118 54M30 52C17 10 119 -5 112 49M25 44Q10 46 23 67L36 64L32 43ZM109 42L104 64Q127 72 122 46ZM114 66Q109 80 70 72T10 74" fill="var(--paper)"/>
+          <g transform="translate(69 46) rotate(-9)">
+            <path fill="var(--sage)" d="M-13 18Q-11 -2 0 0Q12 0 13 18Z"/>
+            <path fill="var(--paper)" d="M-12 -8C-12 -23 12 -23 12 -8S-12 6 -12 -8Z"/>
+            <path d="M-11 -12Q-6 -11 -3 -17Q-1 -12 10 -13M0 -19Q4 -26 7 -23M-5 -8v1M4 -8v1M-3 -4q2 2 4 0M-12 12l8 -3M12 12L5 9"/>
+          </g>
+        </svg>
+      </div>
       <div class="n1-toolbar">
         <select class="n1-select" id="n1-exam-select" aria-label="选择N1考试日期"></select>
         <select class="n1-select" id="n1-mode-select" aria-label="选择练习模式">
@@ -654,8 +107,19 @@
     </div>
 
     <div id="notebook-panel" class="panel">
+      <div class="folio">
+        <h1>我的错题本</h1>
+        <svg viewBox="0 0 144 80" aria-hidden="true">
+          <path d="M27 21L111 10L119 65L32 72ZM39 20L45 70M48 31L94 25M49 40L85 35M52 50L74 47M20 30L34 28M22 44L36 42M23 57L37 55M89 12L92 32L98 26L106 30L103 11Z" fill="var(--paper)"/>
+          <g transform="translate(111 47) rotate(-9)">
+            <path fill="var(--sage)" d="M-13 18Q-11 -2 0 0Q12 0 13 18Z"/>
+            <path fill="var(--paper)" d="M-12 -8C-12 -23 12 -23 12 -8S-12 6 -12 -8Z"/>
+            <path d="M-11 -12Q-6 -11 -3 -17Q-1 -12 10 -13M0 -19Q4 -26 7 -23M-5 -8v1M4 -8v1M-3 -4q2 2 4 0M-12 12l8 -3M12 12L5 9"/>
+          </g>
+        </svg>
+      </div>
       <div style="text-align: center; margin-bottom: 20px;">
-        <button class="primary-btn" id="start-notebook-quiz-btn" style="display:none;">🎯 针对错题本开始测试</button>
+        <button class="primary-btn" id="start-notebook-quiz-btn" style="display:none;">开始错题练习</button>
       </div>
       <div class="grammar-list" id="notebook-list"></div>
     </div>
@@ -864,7 +328,7 @@
                         <div class="card-title">${escapeHtml(item.grammar)}</div>
                         <div class="card-meaning">${escapeHtml(item.meaning)}</div>
                     </div>
-                    ${isNotebook ? '<button class="remove-note-btn" style="color:var(--accent-color); border:none; background:none; cursor:pointer; font-size:18px;">❌</button>' : ''}
+                    ${isNotebook ? '<button class="remove-note-btn">移除</button>' : ''}
                 </div>
                 <div class="card-details" id="details-${id}">
                     <div class="detail-item"><span class="detail-label">接续方式</span><div>${escapeHtml(item.connection)}</div></div>
@@ -880,7 +344,7 @@
         const header = card.querySelector('.card-header');
         header.addEventListener('click', function (e) {
           if (e.target.closest('.remove-note-btn')) return;
-          const details = document.getElementById(`details-${id}`);
+          const details = card.querySelector('.card-details');
           if (details) details.classList.toggle('show');
         });
 
@@ -964,7 +428,7 @@
       function renderNotebookList() {
         notebookList.innerHTML = '';
         if (notebook.length === 0) {
-          notebookList.innerHTML = '<div class="empty-tips">错题本空空如也，真棒！👏</div>';
+          notebookList.innerHTML = '<div class="empty-tips">错题本空空如也，真棒！</div>';
           return;
         }
         notebook.forEach((item, index) => {
@@ -1018,7 +482,7 @@
         const isStarred = notebook.some(item => item.grammar === currentQuizItem.grammar);
         if (isStarred) {
           quizStarBtn.classList.add('starred');
-          quizStarBtn.innerText = '⭐ 已入错题本';
+          quizStarBtn.innerText = '★ 已入错题本';
         } else {
           quizStarBtn.classList.remove('starred');
           quizStarBtn.innerText = '☆ 存入错题本';
@@ -1035,7 +499,7 @@
         }
 
         const sourceLabel = quizSource === 'tem4' ? '专四题库' : '期末题库';
-        quizSourceText.innerText = currentQuizMode === 'all' ? `📚 全库测试模式（${sourceLabel}）` : '🔥 错题专项消灭模式';
+        quizSourceText.innerText = currentQuizMode === 'all' ? `全库测试模式（${sourceLabel}）` : '错题专项练习';
         nextBtn.style.display = 'none';
         quizFeedbackBox.style.display = 'none';
 
@@ -1061,7 +525,7 @@
       }
 
       function handleAnswer(selectedBtn, selectedOpt, correctItem) {
-        $$('.option-btn').forEach(btn => btn.disabled = true);
+        $$('#quiz-options-box .option-btn').forEach(btn => btn.disabled = true);
 
         stats[currentQuizMode].total++;
 
@@ -1072,7 +536,7 @@
           stats[currentQuizMode].correct++;
         } else {
           selectedBtn.classList.add('wrong');
-          $$('.option-btn').forEach(btn => {
+          $$('#quiz-options-box .option-btn').forEach(btn => {
             const btnText = btn.innerText;
             if (currentQuestionType === 'g2m' && btnText === correctItem.meaning) btn.classList.add('correct');
             if (currentQuestionType === 'm2g' && btnText === correctItem.grammar) btn.classList.add('correct');
@@ -1141,6 +605,7 @@
         const nextContext = {
           sectionTitle: context.sectionTitle || node.title || '',
           parentTitle: context.parentTitle || '',
+          subtitle: node.subtitle || context.subtitle || '',
           audio: node.audio || context.audio || '',
           image: node.image || context.image || '',
           questionType: node.questionType || context.questionType || ''
@@ -1161,6 +626,7 @@
             ...node,
             sectionTitle: context.sectionTitle || '',
             parentTitle: context.parentTitle || '',
+            subtitle: node.subtitle || context.subtitle || '',
             audio: node.audio || context.audio || '',
             image: node.image || context.image || '',
             questionType: node.questionType || context.questionType || ''
@@ -1320,6 +786,9 @@
         const currentSectionLabel = getN1SectionLabel(currentSectionTitle);
         const isCurrentSectionStarred = n1FavoriteSections.has(currentSectionTitle);
 
+        const numeric = question.options.every((value, i) => String(value).trim() === String(i + 1));
+        const optionText = i => numeric ? String(i + 1) : `${i + 1}. ${renderQuestionHtml(question.options[i])}`;
+        $('#n1-panel h1').textContent = audioUrl ? '听力练习' : 'N1 真题';
         renderN1SectionTabs();
 
         n1QuizBox.innerHTML = `
@@ -1329,30 +798,39 @@
               <span id="n1-section-progress">本题完成 ${currentSectionDone} / ${currentSectionQuestions.length}</span>
             </div>
             <div class="n1-current-row">
-              <div class="n1-section-title">${escapeHtml(currentSectionLabel)} · ${escapeHtml(currentSectionTitle || 'N1真题')}</div>
+              <div class="n1-section-title">${escapeHtml(currentSectionLabel)} · ${escapeHtml(currentSectionTitle.replace(/^問題\s*[0-9０-９]+\s*/, "") || 'N1真题')}</div>
               <button class="n1-favorite-btn ${isCurrentSectionStarred ? 'starred' : ''}" id="n1-favorite-btn" type="button">${isCurrentSectionStarred ? '★ 已收藏' : '☆ 收藏'}</button>
             </div>
-            ${parentTitle && parentTitle !== questionTitle ? `<div class="n1-passage n1-rich-text jp">${renderQuestionHtml(parentTitle)}</div>` : ''}
+            ${parentTitle && parentTitle !== currentSectionTitle && parentTitle !== questionTitle ? `<div class="n1-passage n1-rich-text jp">${renderQuestionHtml(parentTitle)}</div>` : ''}
             <div class="n1-media">
               ${audioUrl ? `<audio controls src="${escapeHtml(audioUrl)}"></audio>` : ''}
               ${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="题目图片">` : ''}
             </div>
             <div class="n1-question-title n1-rich-text jp ${hasQuestionTitle ? "" : "is-hidden"}">${renderQuestionHtml(questionTitle)}</div>
-            <div class="quiz-options" id="n1-options-box">
+            <div class="quiz-options ${numeric ? "numeric" : ""}" id="n1-options-box">
               ${(question.options || []).map((option, index) => `
-                <button class="option-btn" data-index="${index}">${index + 1}. ${renderQuestionHtml(option)}</button>
+                <button class="option-btn" data-index="${index}">${optionText(index)}</button>
               `).join('')}
             </div>
             <div class="n1-answer" id="n1-answer-box">
-              <div class="detail-item"><span class="detail-label">答案</span> ${correctIndex + 1}. ${renderQuestionHtml(question.options?.[correctIndex] || '')}</div>
+              <div class="detail-item"><span class="detail-label">答案</span> ${optionText(correctIndex)}</div>
               <div class="detail-item"><span class="detail-label">解析</span><div>${escapeHtml(normalizeText(question.explanation || '暂无解析'))}</div></div>
             </div>
             <div class="action-btns">
               <button class="primary-btn" id="n1-prev-btn">上一题</button>
+              ${audioUrl && hasVisibleQuestionText(question.subtitle) ? '<button id="transcript-toggle" aria-expanded="false" aria-controls="transcript">查看原文</button>' : ''}
               <button class="primary-btn" id="n1-next-btn">下一题</button>
             </div>
+            <div hidden id="transcript" class="n1-rich-text jp">${renderQuestionHtml(question.subtitle)}</div>
           </div>
         `;
+
+        $('#transcript-toggle')?.addEventListener('click', function () {
+          const transcript = $('#transcript');
+          transcript.hidden = !transcript.hidden;
+          this.setAttribute('aria-expanded', String(!transcript.hidden));
+          this.textContent = transcript.hidden ? '查看原文' : '收起原文';
+        });
 
         $$('#n1-options-box .option-btn').forEach(btn => {
           btn.addEventListener('click', function () {

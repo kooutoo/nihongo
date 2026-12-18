@@ -1,0 +1,148 @@
+/* Local UI subsets of Caveat and Xiaolai. Licenses in fonts/. */
+@font-face {
+  font-family:PaperLatin;
+  src:url("fonts/ui-Latin.woff2") format("woff2");
+  font-display:swap;
+  unicode-range:U+0020-007E;
+}
+@font-face {
+  font-family:PaperHan;
+  src:url("fonts/ui-Han.woff2") format("woff2");
+  font-display:swap;
+}
+:root {
+  --ink:#332f29;
+  --muted:#71695e;
+  --paper:#f5efe6;
+  --sage:#abb590;
+  --wash:#e1e3ce;
+  --line:#c6bcab;
+  --primary-color:#53633e;
+  --accent-color:#923f33;
+  --hand:PaperLatin,PaperHan,cursive;
+  --body:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho","MS PMincho","MS Mincho","Noto Serif CJK JP","Noto Serif JP","Songti SC","SimSun",serif;
+}
+* { box-sizing:border-box }
+body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.75 var(--body); overflow-wrap:anywhere }
+.container { max-width:960px; margin:auto; padding:24px 30px 80px }
+button,input,select { color:inherit; font:inherit; accent-color:var(--primary-color) }
+button,select,label,input[type=radio] { cursor:pointer }
+button { background:none; border:0; padding:7px 14px }
+button:disabled { cursor:default }
+:focus-visible { outline:2px solid var(--primary-color); outline-offset:4px }
+.nav-tabs,.sub-tabs,.quiz-source-selector,.quiz-stats,.action-btns,.card-header,
+.n1-nav-summary,.n1-nav-dots,.n1-current-row,.n1-meta,.folio {
+  display:flex; align-items:center; gap:12px; justify-content:space-between
+}
+.nav-tabs { justify-content:flex-end; gap:4%; padding:0 10px 17px; border-bottom:1.5px solid; border-radius:0 0 35% 5% / 3px }
+.tab-btn { position:relative; font-size:24px; line-height:1.35 }
+.tab-btn.active:before,.tab-btn.active:after {
+  content:""; position:absolute; inset:0; border:2px solid var(--sage);
+  border-radius:52% 48% 51% 49%; transform:rotate(-6deg); pointer-events:none
+}
+.tab-btn.active:after { inset:3px -3px -2px 1px; transform:rotate(-3deg); border-width:1px }
+.panel,.card-details,.quiz-feedback,.is-hidden,.n1-answer { display:none }
+.panel.active,.card-details.show,.n1-answer.show { display:block }
+.panel { padding:0 3% }
+.folio { margin:20px 0 }
+h1 { font-size:35px; font-weight:500; margin:0; position:relative; letter-spacing:.05em }
+h1:after { content:""; position:absolute; bottom:0; left:2%; width:94%; height:5px; background:var(--sage); border-radius:55% 28%; transform:rotate(-2deg) }
+.folio svg { width:142px; height:78px; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.5; fill:none }
+.sub-tabs,.quiz-source-selector { justify-content:flex-start; gap:24px; margin-bottom:18px }
+.sub-tab-btn,.quiz-source-selector label { padding:3px 10px; border-radius:4px 12px 5px 9px }
+.sub-tab-btn.active,.quiz-source-selector label:has(:checked) { background:var(--wash) }
+.search-bar,.n1-select,.option-btn {
+  width:100%; min-width:0; border:1px solid #625c50; background:#fffaf333;
+  padding:10px 16px; border-radius:6px 3px 8px 4px / 3px 6px 4px 7px
+}
+.search-bar { margin-bottom:12px }
+.search-bar::placeholder { color:var(--muted) }
+.grammar-card { border-bottom:1px solid var(--line) }
+.card-header { cursor:pointer; padding:16px 8px }
+.card-header>div { display:grid; grid-template-columns:minmax(210px, 1fr) 1.5fr; width:100%; align-items:center; gap:14px }
+.card-header:after { content:"＋"; color:var(--primary-color); font-size:22px }
+.grammar-card:has(.show) .card-header:after { content:"−" }
+.card-title,.quiz-question,.option-btn,.example-jp,.jp,.n1-section-title,.n1-answer { font-family:var(--body) }
+.card-title { font-size:20px }
+.card-meaning,.example-zh,.empty-tips,.quiz-stats,.n1-meta,.n1-nav-summary { color:var(--muted) }
+.card-details,.quiz-feedback,.n1-answer,.n1-passage {
+  padding:16px 20px; margin:0 0 18px; border-left:3px solid var(--sage); background:#e6e4d580
+}
+.detail-item+.detail-item { margin-top:12px }
+.detail-label,#quiz-type-badge { color:var(--primary-color); font-weight:bold }
+.example-jp,.example-zh,.n1-rich-text p { margin:.35em 0 }
+.remove-note-btn { color:var(--accent-color); white-space:nowrap }
+.quiz-stats,.n1-meta,.n1-nav-summary { flex-wrap:wrap; font-size:16px; margin-bottom:10px; gap:4px }
+.quiz-question { font-size:26px; text-align:center; padding:24px 0 32px }
+.quiz-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-bottom:24px }
+.option-btn { padding:15px; font-size:18px }
+.option-btn.correct { background:var(--wash); color:#344421; border-color:#65784b }
+.option-btn.wrong { color:var(--accent-color); background:#f1dcd0; border-color:currentColor }
+.option-btn.correct:after { content:"  ✓" }
+.option-btn.wrong:after { content:"  ×" }
+.primary-btn { background:var(--sage); padding:9px 24px; border-radius:12px 6px 10px 5px / 6px 10px 5px 8px; color:#24291e }
+.starred { color:#81551d }
+#n1-prev-btn { background:none; padding-left:0 }
+#n1-prev-btn:before { content:"← " }
+#next-btn:after,#n1-next-btn:after { content:" →" }
+.n1-toolbar { display:grid; grid-template-columns:1fr 1fr auto; gap:14px }
+.n1-question-nav { margin:20px 0; padding-bottom:18px; border-bottom:1px dashed var(--line) }
+.n1-nav-dots { justify-content:flex-start; flex-wrap:wrap; gap:8px }
+.n1-nav-dot { position:relative; padding:0; width:36px; height:36px; border:1px solid var(--line); border-radius:48% 52% 46% 54% }
+.n1-nav-dot.in-progress { background:#eeddb7 }
+.n1-nav-dot.done { background:var(--wash) }
+.n1-nav-dot.current { border-color:var(--ink); box-shadow:0 0 0 2px var(--sage) }
+.n1-nav-star { position:absolute; right:-4px; top:-10px; color:#996924; font-size:13px }
+.n1-current-row { margin-bottom:14px; align-items:baseline }
+.n1-section-title { font-size:19px }
+.n1-favorite-btn { white-space:nowrap; padding:4px }
+.n1-rich-text { line-height:1.95 }
+.n1-question-title { font-size:20px; margin-bottom:22px }
+.n1-media img,.n1-media audio { display:block; max-width:100%; margin:0 auto 18px }
+.n1-media audio { width:100% }
+audio::-webkit-media-controls-panel { background:var(--wash) }
+.n1-answer { white-space:pre-wrap }
+.empty-tips { text-align:center; padding:56px 10px; border-block:1px dashed var(--line) }
+@media (hover:hover) {
+  button:not(:disabled):hover,.card-header:hover,.quiz-source-selector label:hover { background-color:#aab58c40 }
+  .primary-btn:hover { background-color:#99a77b !important }
+}
+@media(max-width:680px) {
+  .container { padding:18px 14px 50px }
+  .nav-tabs { gap:0; justify-content:space-between; padding:0 0 14px }
+  .tab-btn { font-size:clamp(13px,4vw,19px); padding:7px 3px }
+  .panel { padding:0 1% }
+  .folio { margin:14px 0 }
+  .folio svg { width:110px; height:62px }
+  h1 { font-size:26px }
+  .card-header>div,.quiz-options { grid-template-columns:minmax(0,1fr); gap:6px }
+  .quiz-options { gap:12px }
+  .n1-toolbar { grid-template-columns:1fr 1fr; gap:8px }
+  .n1-select { padding:8px; font-size:16px }
+  #n1-start-btn { grid-column:1/-1 }
+  .quiz-stats,.n1-meta { flex-direction:column; align-items:flex-start }
+  .action-btns button { padding:9px 12px }
+}
+.quiz-options.numeric { grid-template-columns:repeat(auto-fit,minmax(18%,1fr)) }
+.numeric .option-btn { font:600 26px/1.3 var(--body); padding:10px 0 }
+#transcript-toggle { text-decoration:underline var(--sage) 3px; text-underline-offset:7px }
+#transcript { margin-top:18px; border-top:1px dashed var(--line); padding-top:12px }
+@media(max-width:450px) {
+  .action-btns { gap:2px; font-size:15px }
+  .action-btns button { padding:8px 5px }
+  .numeric .option-btn { font-size:20px }
+}
+
+/* Handwriting stays on the controls, never on the learning material. */
+h1,button:not(.option-btn),select,.quiz-source-selector label,
+.quiz-stats,.n1-nav-summary,.n1-meta,.detail-label,#quiz-type-badge,
+.search-bar::placeholder,.empty-tips { font-family:var(--hand) }
+.primary-btn,.sub-tab-btn,.star-btn,.n1-favorite-btn,.n1-select,
+#transcript-toggle,.quiz-source-selector label,.n1-nav-dot { font-size:20px }
+.n1-nav-dot { line-height:1 }
+.detail-label,#quiz-type-badge { font-weight:400; font-size:18px }
+@media(max-width:680px) {
+  .primary-btn,.sub-tab-btn,.star-btn,.n1-favorite-btn,.n1-select,
+  #transcript-toggle,.quiz-source-selector label { font-size:17px }
+  .quiz-source-selector { gap:8px }
+}
