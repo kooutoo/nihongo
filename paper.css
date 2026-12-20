@@ -7,7 +7,7 @@
 }
 @font-face {
   font-family:PaperHan;
-  src:url("fonts/ui-Han.woff2") format("woff2");
+  src:url("fonts/ui-Han.woff2?v=2") format("woff2");
   font-display:swap;
 }
 :root {
@@ -139,6 +139,7 @@ h1,button:not(.option-btn),select,.quiz-source-selector label,
 .search-bar::placeholder,.empty-tips { font-family:var(--hand) }
 .primary-btn,.sub-tab-btn,.star-btn,.n1-favorite-btn,.n1-select,
 #transcript-toggle,.quiz-source-selector label,.n1-nav-dot { font-size:20px }
+.sub-tabs .sub-tab-btn,.quiz-source-selector label { font-family:PaperHan,var(--hand) }
 .n1-nav-dot { line-height:1 }
 .detail-label,#quiz-type-badge { font-weight:400; font-size:18px }
 @media(max-width:680px) {
