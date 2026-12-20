@@ -48,7 +48,7 @@ button:disabled { cursor:default }
 h1 { font-size:35px; font-weight:500; margin:0; position:relative; letter-spacing:.05em }
 h1:after { content:""; position:absolute; bottom:0; left:2%; width:94%; height:5px; background:var(--sage); border-radius:55% 28%; transform:rotate(-2deg) }
 .folio svg { width:142px; height:78px; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.5; fill:none }
-.sub-tabs,.quiz-source-selector { justify-content:flex-start; gap:24px; margin-bottom:18px }
+.sub-tabs,.quiz-source-selector { flex-wrap:wrap; justify-content:flex-start; gap:8px 24px; margin-bottom:18px }
 .tab-btn,.sub-tab-btn,.quiz-source-selector label { border-radius:4px 12px 5px 9px }
 .sub-tab-btn,.quiz-source-selector label { padding:3px 10px }
 .sub-tab-btn.active,.quiz-source-selector label:has(:checked) { background:var(--wash) }

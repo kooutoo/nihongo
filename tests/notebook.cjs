@@ -36,7 +36,14 @@ async function boot() {
     fetch:async file=>({ok:true,json:async()=>JSON.parse(read(file))})};
   await vm.runInNewContext(script.replace('loadGrammarData();', `
     await loadGrammarData();
-    window.api = {startN1Practice,handleN1Answer,moveQuestion,renderNotebookList,switchTab,
+    window.api = {
+      checkFinalBank() {
+        currentStudySource = quizSource = 'kimatu4';
+        renderStudyList();
+        nextQuestion();
+        return [studyList.children.length, currentQuizItem, quizOptionsBox.children.length];
+      },
+      startN1Practice,handleN1Answer,moveQuestion,renderNotebookList,switchTab,
       startNotebookQuiz,notes,readNotes,getN1CorrectIndex,getN1AnsweredCount,
       get mode(){return currentQuizMode}, get all(){return n1CurrentQuestions},
       get current(){return n1FilteredQuestions[n1CurrentIndex]}};`),env);
@@ -45,6 +52,11 @@ async function boot() {
 (async()=>{
   const exams=JSON.parse(read('data/n1-exams.json'));
   let {api,$,env}=await boot();
+  const bank = JSON.parse(read('data/kimatu4.json'));
+  const [size, item, options] = api.checkFinalBank();
+  assert.equal(size, 64);
+  assert.ok(bank.some(row => row.grammar === item.grammar));
+  assert.equal(options, 4);
   api.startNotebookQuiz();
   assert.equal(api.mode,'notebook');
   let count=0;
