@@ -20,7 +20,8 @@
   --primary-color:#53633e;
   --accent-color:#923f33;
   --hand:PaperLatin,PaperHan,cursive;
-  --body:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho","MS PMincho","MS Mincho","Noto Serif CJK JP","Noto Serif JP","Songti SC","SimSun",serif;
+  --body:"Songti SC","STSong","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","SimSun","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",serif;
+  --mincho:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho","MS PMincho","MS Mincho","Noto Serif CJK JP","Noto Serif JP",serif;
 }
 * { box-sizing:border-box }
 body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.75 var(--body); overflow-wrap:anywhere }
@@ -63,7 +64,7 @@ h1:after { content:""; position:absolute; bottom:0; left:2%; width:94%; height:5
 .card-header>div { display:grid; grid-template-columns:minmax(210px, 1fr) 1.5fr; width:100%; align-items:center; gap:14px }
 .card-header:after { content:"＋"; color:var(--primary-color); font-size:22px }
 .grammar-card:has(.show) .card-header:after { content:"−" }
-.card-title,.quiz-question,.option-btn,.example-jp,.jp,.n1-section-title,.n1-answer { font-family:var(--body) }
+.option-btn,.n1-section-title,.n1-answer,.note-open .card-meaning { font-family:var(--body) }
 .card-title { font-size:20px }
 .card-meaning,.example-zh,.empty-tips,.quiz-stats,.n1-meta,.n1-nav-summary { color:var(--muted) }
 .card-details,.quiz-feedback,.n1-answer,.n1-passage {
@@ -152,3 +153,7 @@ h1,button:not(.option-btn),select,.quiz-source-selector label,
 .note-row .remove-note-btn { position:static; flex:none }
 #notebook-list summary { cursor:pointer; padding:16px 0 }
 #notebook-list details button { display:block; text-align:left }
+
+/* Explicit language boundaries keep shared Han characters in one regional face. */
+[lang="ja"] { font-family:var(--mincho) }
+.note-open .card-meaning[lang="ja"] { font-family:var(--mincho) }

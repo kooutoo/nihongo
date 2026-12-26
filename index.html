@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>日语学习智能复习系统</title>
-  <link rel="stylesheet" href="./paper.css?v=2">
+  <link rel="stylesheet" href="./paper.css?v=5">
 </head>
 
 <body>
@@ -70,7 +70,7 @@
         <div class="quiz-feedback" id="quiz-feedback-box">
           <div class="detail-item"><span class="detail-label">接续</span> <span id="fb-conn"></span></div>
           <div class="detail-item"><span class="detail-label">例句</span>
-            <p class="example-jp" id="fb-jp"></p>
+            <p lang="ja" class="example-jp" id="fb-jp"></p>
             <p class="example-zh" id="fb-zh"></p>
           </div>
         </div>
@@ -314,6 +314,27 @@
         return div.innerHTML;
       }
 
+      // Keep Chinese prose intact. Only mark kana and known Japanese terms,
+      // since shared Han characters alone cannot identify the language.
+      function renderExplanation(value) {
+        const text = String(value ?? '').replaceAll('書面语', '书面语');
+        return escapeHtml(text).replace(
+          /(?:[ぁ-ゖァ-ヺー]|以上|一方|以来|上で|恐れ|対し|良い|応じ|代わ|関し|関す|決ま|伴う|伴っ|基づ|問わ|得る|言う|限り|反面|増し|何も|必ず|思う|聞く|中（で）|言え|余儀|至る|至っ|反し|越し|際し|込め|次第|願う|言っ|過言|上ない|及ば|増え|減る|進む|構わ|病気|切る|断ち|売り|切れ|仮に|／(?=[ぁ-ゖァ-ヺ]))+/gu,
+          (term, offset, source) => {
+            if (!/[ぁ-ゖァ-ヺ]/u.test(term) && !text.includes('「' + term + '」') &&
+                !/[+＋]/.test(source[offset - 1] || '')) return term;
+            return '<span lang="ja">' + term + '</span>';
+          });
+      }
+
+      function renderConnection(item) {
+        // TEM4 uses Japanese grammatical terminology throughout.
+        if (tem4Data.some(entry => entry.connection === item.connection))
+          return '<span lang="ja">' + escapeHtml(item.connection) + '</span>';
+        return renderExplanation(String(item.connection ?? '').replaceAll('連体形', '连体形')
+          .replaceAll('連用形', '连用形').replaceAll('辞書形', '辞书形').replaceAll('にも增して', 'にも増して'));
+      }
+
       function normalizeText(str) {
         return String(str || '').replace(/\r/g, '').trim();
       }
@@ -362,16 +383,16 @@
         card.innerHTML = `
                 <div class="card-header" data-card-id="${id}">
                     <div>
-                        <div class="card-title">${escapeHtml(item.grammar)}</div>
-                        <div class="card-meaning">${escapeHtml(item.meaning)}</div>
+                        <div lang="ja" class="card-title">${escapeHtml(item.grammar.replaceAll('にも增して', 'にも増して'))}</div>
+                        <div class="card-meaning">${renderExplanation(item.meaning)}</div>
                     </div>
                     ${isNotebook ? '<button class="remove-note-btn">移除</button>' : ''}
                 </div>
                 <div class="card-details" id="details-${id}">
-                    <div class="detail-item"><span class="detail-label">接续方式</span><div>${escapeHtml(item.connection)}</div></div>
+                    <div class="detail-item"><span class="detail-label">接续方式</span><div>${renderConnection(item)}</div></div>
                     <div class="detail-item">
                         <span class="detail-label">核心例句</span>
-                        <div class="example-jp">${escapeHtml(item.example_jp)}</div>
+                        <div lang="ja" class="example-jp">${escapeHtml(item.example_jp)}</div>
                         <div class="example-zh">${escapeHtml(item.example_zh)}</div>
                     </div>
                 </div>
@@ -475,6 +496,7 @@
           open.textContent = label;
           const summary = document.createElement('div');
           summary.className = 'card-meaning jp';
+          summary.lang = preview === '听力' ? 'zh-CN' : 'ja';
           summary.textContent = preview;
           open.append(summary);
           open.onclick = () => startN1Practice(target);
@@ -601,7 +623,8 @@
         currentQuestionType = Math.random() > 0.5 ? 'g2m' : 'm2g';
         const isG2M = currentQuestionType === 'g2m';
         quizTypeBadge.innerText = isG2M ? '【请选择对应的中文释义】' : '【请选择对应的日文语法】';
-        quizQuestionText.innerText = isG2M ? currentQuizItem.grammar : currentQuizItem.meaning;
+        quizQuestionText.lang = isG2M ? 'ja' : 'zh-CN';
+        quizQuestionText.innerHTML = isG2M ? escapeHtml(currentQuizItem.grammar) : renderExplanation(currentQuizItem.meaning);
 
         const source = currentQuizMode === 'notebook'
           ? Object.values(dataMap).map(getBank => getBank()).find(bank => bank.some(item =>
@@ -612,7 +635,9 @@
         options.forEach(opt => {
           const btn = document.createElement('button');
           btn.className = 'option-btn';
-          btn.innerText = isG2M ? opt.meaning : opt.grammar;
+          btn.lang = isG2M ? 'zh-CN' : 'ja';
+          btn.dataset.grammar = opt.grammar;
+          btn.innerHTML = isG2M ? renderExplanation(opt.meaning) : escapeHtml(opt.grammar);
           btn.addEventListener('click', function () {
             handleAnswer(btn, opt, currentQuizItem);
           });
@@ -635,9 +660,7 @@
         } else {
           selectedBtn.classList.add('wrong');
           $$('#quiz-options-box .option-btn').forEach(btn => {
-            const btnText = btn.innerText;
-            if (currentQuestionType === 'g2m' && btnText === correctItem.meaning) btn.classList.add('correct');
-            if (currentQuestionType === 'm2g' && btnText === correctItem.grammar) btn.classList.add('correct');
+            if (btn.dataset.grammar === correctItem.grammar) btn.classList.add('correct');
           });
           if (!notebook.some(item => item.grammar === correctItem.grammar)) {
             saveNotebook([...notebook, correctItem]);
@@ -647,7 +670,7 @@
         writeLocal('nss4_stats', stats);
 
         updateQuizScoreDisplay();
-        fbConn.innerText = correctItem.connection;
+        fbConn.innerHTML = renderConnection(correctItem);
         fbJp.innerText = correctItem.example_jp;
         fbZh.innerText = correctItem.example_zh;
         quizFeedbackBox.style.display = 'block';
@@ -898,7 +921,7 @@
         const currentSectionTitle = getCurrentN1SectionTitle();
         const currentSectionQuestions = getN1SectionQuestions(currentSectionTitle);
         const currentSectionDone = getN1AnsweredCount(currentSectionQuestions);
-        const currentSectionLabel = (audioUrl ? '听力 · ' : '') + getN1SectionLabel(currentSectionTitle);
+        const currentSectionLabel = getN1SectionLabel(currentSectionTitle);
         const isStarred = notes.has(noteKey(n1CurrentExam.id, question.identity));
 
         const numeric = question.options.every((value, i) => String(value).trim() === String(i + 1));
@@ -913,30 +936,30 @@
               <span id="n1-section-progress">本大题完成 ${currentSectionDone} / ${currentSectionQuestions.length}</span>
             </div>
             <div class="n1-current-row">
-              <div class="n1-section-title">${escapeHtml(currentSectionLabel)} · ${escapeHtml(currentSectionTitle.replace(/^問題\s*[0-9０-９]+\s*/, "") || 'N1真题')}</div>
+              <div class="n1-section-title">${audioUrl ? '听力 · ' : ''}<span lang="ja">${escapeHtml(currentSectionLabel)} · ${escapeHtml(currentSectionTitle.replace(/^問題\s*[0-9０-９]+\s*/, "") || 'N1真题')}</span></div>
               <button class="n1-favorite-btn ${isStarred ? 'starred' : ''}" id="n1-favorite-btn" type="button">${isStarred ? '★ 已收藏' : '☆ 收藏'}</button>
             </div>
-            ${parentTitle && parentTitle !== currentSectionTitle && parentTitle !== questionTitle ? `<div class="n1-passage n1-rich-text jp">${renderQuestionHtml(parentTitle)}</div>` : ''}
+            ${parentTitle && parentTitle !== currentSectionTitle && parentTitle !== questionTitle ? `<div lang="ja" class="n1-passage n1-rich-text jp">${renderQuestionHtml(parentTitle)}</div>` : ''}
             <div class="n1-media">
               ${audioUrl ? `<audio controls src="${escapeHtml(audioUrl)}"></audio>` : ''}
               ${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="题目图片">` : ''}
             </div>
-            <div class="n1-question-title n1-rich-text jp ${hasQuestionTitle ? "" : "is-hidden"}">${renderQuestionHtml(questionTitle)}</div>
+            <div lang="ja" class="n1-question-title n1-rich-text jp ${hasQuestionTitle ? "" : "is-hidden"}">${renderQuestionHtml(questionTitle)}</div>
             <div class="quiz-options ${numeric ? "numeric" : ""}" id="n1-options-box">
               ${(question.options || []).map((option, index) => `
-                <button class="option-btn" data-index="${index}">${optionText(index)}</button>
+                <button class="option-btn" lang="ja" data-index="${index}">${optionText(index)}</button>
               `).join('')}
             </div>
             <div class="n1-answer" id="n1-answer-box">
-              <div class="detail-item"><span class="detail-label">答案</span> ${optionText(correctIndex)}</div>
-              <div class="detail-item"><span class="detail-label">解析</span><div>${escapeHtml(normalizeText(question.explanation || '暂无解析'))}</div></div>
+              <div class="detail-item"><span class="detail-label">答案</span> <span lang="ja">${optionText(correctIndex)}</span></div>
+              <div class="detail-item"><span class="detail-label">解析</span><div>${renderExplanation(normalizeText(question.explanation || '暂无解析'))}</div></div>
             </div>
             <div class="action-btns">
               <button class="primary-btn" id="n1-prev-btn">上一题</button>
               ${audioUrl && hasVisibleQuestionText(question.subtitle) ? '<button id="transcript-toggle" aria-expanded="false" aria-controls="transcript">查看原文</button>' : ''}
               <button class="primary-btn" id="n1-next-btn">下一题</button>
             </div>
-            <div hidden id="transcript" class="n1-rich-text jp">${renderQuestionHtml(question.subtitle)}</div>
+            <div hidden lang="ja" id="transcript" class="n1-rich-text jp">${renderQuestionHtml(question.subtitle)}</div>
           </div>
         `;
 
